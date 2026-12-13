@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equation Transposition Lab</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    :root {
+      --bg: #000000;
+      --card-bg: #0a0a0a;
+      --workspace-bg: #050505;
+      --text: #f8fafc;
+      --text-light: #94a3b8;
+      --border: #334155;
+      --primary: #6366f1;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+
+      --c-blue: #3b82f6;
+      --c-green: #10b981;
+      --c-yellow: #eab308;
+      --c-red: #ef4444;
+      --c-white: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    #root {
+      width: 100%;
+      max-width: 1600px;
+      background: var(--card-bg);
+      padding: 3rem;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      border: 1px solid #1a1a1a;
+    }
+
+    .header { text-align: center; margin-bottom: 3rem; }
+    .header h1 { color: var(--text); font-size: 3.5rem; margin-bottom: 1rem; font-weight: 800; }
+    .header p { color: var(--text-light); font-size: 1.8rem; }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3rem;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+
+    .level-selector { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .level-selector button {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 1.2rem 2.5rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-light);
+      transition: all 0.2s;
+      font-size: 1.5rem;
+    }
+    .level-selector button.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 4px 6px rgba(99, 102, 241, 0.3);
+    }
+
+    .action-buttons button {
+      padding: 1.2rem 2.5rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-left: 1rem;
+      transition: all 0.2s;
+      font-size: 1.5rem;
+    }
+
+    .btn-primary { background: var(--success); color: white; }
+    .btn-primary:hover { background: #059669; transform: translateY(-2px); }
+    .btn-solve { background: var(--warning); color: black; }
+    .btn-solve:hover { background: #d97706; transform: translateY(-2px); }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155 !important; }
+    .btn-secondary:hover { background: #334155; }
+    .action-buttons button[disabled], .level-selector button[disabled] { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+
+    .workspace {
+      background: var(--workspace-bg);
+      border: 1px solid #1e1e1e;
+      border-radius: 16px;
+      padding: 5rem 3rem;
+      margin-bottom: 3rem;
+      position: relative;
+      user-select: none;
+      overflow: hidden;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    .equation-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      min-height: 160px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .side-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      min-width: 0;
+      flex: 0 1 auto;
+      max-width: calc(50% - 80px);
+    }
+
+    .drop-zone {
+      background: transparent;
+      border: 2px dashed transparent;
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      min-height: 140px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .drop-zone.hovered {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .equal-sign {
+      font-size: 6rem;
+      font-weight: 900;
+      color: var(--text);
+      padding: 0 1rem;
+      font-family: 'Times New Roman', serif;
+    }
+
+    .term-chip {
+      background: transparent;
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 5rem;
+      font-weight: 500;
+      font-family: "KaTeX_Main", 'Times New Roman', 'Cambria', serif;
+      font-style: normal;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      transition: transform 0.1s, background 0.2s, border-color 0.2s;
+      position: relative;
+    }
+
+    .term-chip.interactive, .term-part-coeff, .term-part-var, .denominator, .numerator-piece, .collapsed-product {
+      cursor: grab;
+    }
+
+    .term-chip.interactive:hover, .term-part-coeff:hover, .term-part-var:hover, .denominator:hover, .numerator-piece:hover, .collapsed-product:hover {
+      transform: translateY(-4px);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .term-chip.drag-origin { opacity: 0.2; }
+    .term-chip.locked { opacity: 0.6; }
+    .term-chip.disturbing { animation: pulse 1.5s infinite; border: 1px solid var(--warning); }
+
+    .term-inner-wrapper {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .term-part-coeff,
+    .term-part-var,
+    .collapsed-product,
+    .numerator-piece,
+    .denominator {
+      padding: 0.35rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .term-part-coeff.disturbing,
+    .term-part-var.disturbing,
+    .collapsed-product.disturbing,
+    .numerator-piece.disturbing,
+    .denominator.disturbing {
+      animation: pulse 1.5s infinite;
+      border: 1px solid var(--warning);
+    }
+
+    .term-part-var.invalid,
+    .numerator-piece.invalid,
+    .collapsed-product.invalid {
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .next-pill {
+      display: none;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.1); }
+      70% { box-shadow: 0 0 0 16px rgba(245, 158, 11, 0); background: transparent; }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); background: transparent; }
+    }
+
+    .operator { color: #64748b; font-size: 5rem; font-family: "KaTeX_Main", 'Times New Roman', serif; }
+    .mult-symbol { color: #64748b; font-size: 5rem; font-family: "KaTeX_Main", 'Times New Roman', serif; }
+
+    .katex {
+      font-size: 1em;
+      color: inherit;
+    }
+
+    .katex .mord,
+    .katex .mrel,
+    .katex .mbin,
+    .katex .mopen,
+    .katex .mclose,
+    .katex .minner,
+    .katex .mpunct {
+      color: inherit;
+    }
+
+    .fraction-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 5rem;
+      min-width: 120px;
+      font-family: 'Times New Roman', serif;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .fraction-wrapper.disturbing {
+      animation: pulse 1.5s infinite;
+      border: 1px solid var(--warning);
+    }
+
+    .numerator {
+      padding: 0 1rem;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--c-white);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .fraction-bar {
+      width: 100%;
+      min-width: 80px;
+      height: 4px;
+      background: var(--text);
+      margin: 8px 0;
+    }
+
+    .denominator {
+      color: var(--c-white);
+    }
+
+    .ghost-chip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.2);
+      text-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    .ghost-chip.flipped {
+      text-shadow: 0 0 30px var(--success);
+    }
+
+    .ghost-chip.flipped .operator, .ghost-chip.flipped .mult-symbol { color: var(--success); }
+
+    .lcm-box {
+      margin-top: 1.5rem;
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: inset 0 0 18px rgba(99, 102, 241, 0.06);
+    }
+
+    .lcm-title {
+      color: #c7d2fe;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: Inter, system-ui, sans-serif;
+      margin-bottom: 0.9rem;
+      text-align: center;
+    }
+
+    .lcm-line {
+      color: var(--text-light);
+      font-size: 1.15rem;
+      text-align: center;
+      margin-bottom: 0.85rem;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    .lcm-denoms {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 0 0.3rem;
+    }
+
+    .lcm-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .lcm-arrow {
+      color: #94a3b8;
+      margin: 0 0.35rem;
+      font-weight: 700;
+    }
+
+    .lcm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .lcm-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      color: var(--text);
+      font-size: 1.5rem;
+      font-family: "KaTeX_Main", 'Times New Roman', serif;
+    }
+
+    .lcm-row .equals-small {
+      color: var(--text-light);
+      font-size: 1.35rem;
+      font-family: Inter, system-ui, sans-serif;
+      font-weight: 700;
+    }
+
+    .feedback-box {
+      margin-top: 3rem;
+      padding: 1.5rem 2rem;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 1.8rem;
+      animation: slideDown 0.3s ease-out;
+    }
+
+    .feedback-error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+    .feedback-success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid var(--success); }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .notebook {
+      background: #050505;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 100% 60px;
+      padding: 3rem 4rem;
+      border-radius: 16px;
+      border-left: 8px solid var(--primary);
+      max-height: 580px;
+      overflow-y: auto;
+    }
+
+    .notebook::-webkit-scrollbar { width: 10px; }
+    .notebook::-webkit-scrollbar-track { background: #111; }
+    .notebook::-webkit-scrollbar-thumb { background: #333; border-radius: 5px; }
+    .notebook h3 { margin-bottom: 2rem; color: var(--text-light); font-size: 2rem; text-transform: uppercase; letter-spacing: 1px; }
+
+    .history-step {
+      display: flex;
+      align-items: flex-start;
+      min-height: 76px;
+      font-size: 3rem;
+      font-family: 'Times New Roman', serif;
+      font-style: normal;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+      gap: 1rem;
+    }
+
+    .step-number {
+      color: var(--text-light);
+      margin-right: 1rem;
+      width: 60px;
+      font-size: 2rem;
+      font-family: sans-serif;
+      flex: 0 0 60px;
+      padding-top: 0.35rem;
+    }
+
+    .current-step { font-weight: bold; color: var(--primary); }
+    .auto-step { color: var(--warning); border-top: 1px dashed #333; margin-top: 2rem; padding-top: 2rem; }
+
+    .history-equation {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-equation .side-wrapper { min-width: auto; gap: 0; }
+    .history-equation .drop-zone {
+      padding: 0.25rem 0.5rem;
+      min-height: auto;
+      gap: 0.75rem;
+      border: none !important;
+      background: transparent !important;
+    }
+
+    .history-equation .equal-sign {
+      font-size: 3.5rem;
+      padding: 0 0.4rem;
+      color: inherit;
+    }
+
+    .history-equation .term-chip,
+    .history-equation .fraction-wrapper {
+      font-size: 3rem;
+      padding: 0.2rem 0.4rem;
+      margin: 0;
+      box-shadow: none;
+      border-color: transparent !important;
+      animation: none !important;
+      background: transparent !important;
+    }
+
+    .history-equation .operator, .history-equation .mult-symbol { font-size: 3rem; }
+    .history-equation .term-part-coeff,
+    .history-equation .term-part-var,
+    .history-equation .collapsed-product,
+    .history-equation .numerator-piece,
+    .history-equation .denominator {
+      padding: 0.05rem 0.3rem;
+      animation: none !important;
+      background: transparent !important;
+      border-color: transparent !important;
+      cursor: default !important;
+    }
+
+    .history-equation .next-pill { display: none; }
+    .history-note { color: #64748b; font-family: monospace; font-size: 1.5rem; }
+
+    @media (max-width: 1024px) {
+      .header h1 { font-size: 2.5rem; }
+      .term-chip, .equal-sign { font-size: 3.5rem; }
+      .operator, .mult-symbol { font-size: 3.5rem; }
+      .fraction-wrapper { font-size: 3.5rem; }
+      .workspace { padding: 3rem 2rem; }
+      .history-equation .term-chip,
+      .history-equation .fraction-wrapper,
+      .history-equation .equal-sign,
+      .history-equation .operator,
+      .history-equation .mult-symbol { font-size: 2.5rem; }
+    }
+
+    @media (max-width: 700px) {
+      #root { padding: 1.5rem; }
+      .header h1 { font-size: 2rem; }
+      .header p { font-size: 1.15rem; }
+      .workspace { padding: 2rem 1rem; }
+      .equation-container { gap: 0.65rem; }
+      .side-wrapper { max-width: calc(50% - 48px); }
+      .drop-zone {
+        padding: 0.45rem 0.55rem;
+        gap: 0.45rem;
+        min-height: 96px;
+      }
+      .term-chip { font-size: 2.7rem; padding: 0.2rem 0.35rem; gap: 0.35rem; }
+      .operator, .mult-symbol { font-size: 2.7rem; }
+      .fraction-wrapper { font-size: 2.7rem; min-width: 64px; padding: 0.2rem 0.35rem; }
+      .equal-sign { font-size: 4rem; padding: 0 0.25rem; }
+      .term-part-coeff,
+      .term-part-var,
+      .collapsed-product,
+      .numerator-piece,
+      .denominator { padding: 0.15rem 0.3rem; }
+      .action-buttons button,
+      .level-selector button { font-size: 1rem; padding: 0.8rem 1rem; margin-left: 0; }
+      .controls { gap: 1rem; }
+      .notebook { padding: 1.5rem; }
+      .lcm-box { padding: 1rem; }
+      .lcm-row { font-size: 1.1rem; gap: 0.4rem; }
+      .lcm-line { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    class Fraction {
+      constructor(n, d = 1) {
+        if (d === 0) throw new Error('Denominator cannot be zero');
+        if (d < 0) { n = -n; d = -d; }
+        const g = Fraction.gcd(Math.abs(n), Math.abs(d));
+        this.n = n / g;
+        this.d = d / g;
+      }
+      static gcd(a, b) { while (b) [a, b] = [b, a % b]; return a || 1; }
+      clone() { return new Fraction(this.n, this.d); }
+      add(f) { return new Fraction(this.n * f.d + f.n * this.d, this.d * f.d); }
+      sub(f) { return new Fraction(this.n * f.d - f.n * this.d, this.d * f.d); }
+      mul(f) { return new Fraction(this.n * f.n, this.d * f.d); }
+      div(f) { return new Fraction(this.n * f.d, this.d * f.n); }
+      neg() { return new Fraction(-this.n, this.d); }
+      abs() { return new Fraction(Math.abs(this.n), this.d); }
+      isZero() { return this.n === 0; }
+      isOne() { return this.n === 1 && this.d === 1; }
+      isNegative() { return this.n < 0; }
+      toNumber() { return this.n / this.d; }
+      toText() { return this.d === 1 ? String(this.n) : `${this.n}/${this.d}`; }
+    }
+
+    let termIdCounter = 1;
+    function makeTerm(kind, coeff, color) {
+      return { id: `term_${termIdCounter++}`, kind, coeff: coeff.clone(), color };
+    }
+    function cloneTerm(term) { return { id: term.id, kind: term.kind, coeff: term.coeff.clone(), color: term.color }; }
+    function cloneSide(side) {
+      return {
+        terms: side.terms.map(cloneTerm),
+        denominator: side.denominator ? side.denominator.clone() : null
+      };
+    }
+    function cloneEquation(eq) { return { left: cloneSide(eq.left), right: cloneSide(eq.right) }; }
+
+    const COLORS = {
+      varPrimary: 'var(--c-blue)',
+      varSecondary: 'var(--c-yellow)',
+      constPositive: 'var(--c-green)',
+      constNegative: 'var(--c-red)',
+      white: 'var(--c-white)'
+    };
+
+    function V(value, color = COLORS.varPrimary) { return makeTerm('var', new Fraction(value, 1), color); }
+    function VF(num, den, color = COLORS.varPrimary) { return makeTerm('var', new Fraction(num, den), color); }
+    function C(value, color = value >= 0 ? COLORS.constPositive : COLORS.constNegative) { return makeTerm('const', new Fraction(value, 1), color); }
+    function CF(num, den, color = num >= 0 ? COLORS.constPositive : COLORS.constNegative) { return makeTerm('const', new Fraction(num, den), color); }
+
+    function equation(leftTerms, rightTerms, leftDen = null, rightDen = null) {
+      return {
+        left: { terms: leftTerms, denominator: leftDen ? new Fraction(leftDen, 1) : null },
+        right: { terms: rightTerms, denominator: rightDen ? new Fraction(rightDen, 1) : null }
+      };
+    }
+
+    const LEVELS = [
+      {
+        name: 'Level 1: Basic',
+        equations: [
+          equation([V(1), C(5)], [C(12)]),
+          equation([V(1), C(-8)], [C(3)]),
+          equation([C(7), V(1)], [C(20)]),
+          equation([C(15)], [V(1), C(8)]),
+          equation([C(10)], [V(1), C(-2)]),
+          equation([V(1), C(6)], [C(15)])
+        ]
+      },
+      {
+        name: 'Level 2: Two-Step',
+        equations: [
+          equation([V(5)], [C(40)]),
+          equation([VF(1, 4)], [C(9)]),
+          equation([V(3), C(4)], [C(25)]),
+          equation([V(4), C(-5)], [C(19)]),
+          equation([VF(1, 5), C(7)], [C(15)]),
+          equation([V(1), C(5), C(-3)], [C(12)]),
+          equation([V(2), C(3)], [C(11)]),
+          equation([VF(1, 2), C(4)], [C(10)])
+        ]
+      },
+      {
+        name: 'Level 3: Advanced',
+        equations: [
+          equation([VF(1, 3), C(-8)], [C(4)]),
+          equation([V(2), C(5)], [V(3, COLORS.varSecondary), C(-7)]),
+          equation([V(3), C(4)], [V(1, COLORS.varSecondary), C(18)]),
+          equation([V(4), C(-3)], [V(2, COLORS.varSecondary), C(7)]),
+          equation([V(-5)], [C(25)]),
+          equation([V(-1), C(5)], [C(9)]),
+          equation([V(1), C(-4)], [C(-3)]),
+          equation([V(6), C(-7)], [V(2, COLORS.varSecondary), C(9)])
+        ]
+      },
+      {
+        name: 'Level 4: Expert',
+        equations: [
+          equation([VF(1, 12), CF(1, 4)], [CF(2, 3)]),
+          equation([VF(1, 6), CF(-1, 3)], [CF(1, 2)]),
+          equation([VF(3, 4), C(2)], [C(11)]),
+          equation([VF(2, 3), C(-1)], [C(5)]),
+          equation([C(5), V(-3)], [V(2, COLORS.varSecondary), C(10)]),
+          equation([VF(1, 3)], [C(4)])
+        ]
+      }
+    ];
+
+    const state = {
+      levelIdx: 0,
+      eqIdx: 0,
+      equation: null,
+      history: [],
+      feedback: { type: '', msg: '' },
+      autoSolving: false,
+      expandedTermId: null,
+      drag: null,
+      leftZone: null,
+      rightZone: null
+    };
+
+    const root = document.getElementById('root');
+
+    function simplifySide(side) {
+      let varCoeff = new Fraction(0, 1);
+      let constCoeff = new Fraction(0, 1);
+      let varColor = COLORS.varPrimary;
+      let constColor = COLORS.constPositive;
+
+      side.terms.forEach((term) => {
+        if (term.kind === 'var') {
+          varCoeff = varCoeff.add(term.coeff);
+          varColor = term.color || varColor;
+        } else {
+          constCoeff = constCoeff.add(term.coeff);
+          constColor = term.color || constColor;
+        }
+      });
+
+      const nextTerms = [];
+      if (!varCoeff.isZero()) nextTerms.push(makeTerm('var', varCoeff, varColor));
+      if (!constCoeff.isZero()) nextTerms.push(makeTerm('const', constCoeff, constCoeff.isNegative() ? COLORS.constNegative : constColor));
+      if (!nextTerms.length) nextTerms.push(makeTerm('const', new Fraction(0, 1), COLORS.white));
+      side.terms = nextTerms;
+
+      if (side.denominator) {
+        if (side.denominator.n === side.denominator.d) {
+          side.denominator = null;
+        } else if (side.terms.length === 1 && side.terms[0].kind === 'const') {
+          side.terms[0].coeff = side.terms[0].coeff.div(side.denominator);
+          side.denominator = null;
+        }
+      }
+    }
+
+    function simplifyEquation(eq) {
+      simplifySide(eq.left);
+      simplifySide(eq.right);
+      return eq;
+    }
+
+    function sideHasVar(side) { return side.terms.some((t) => t.kind === 'var' && !t.coeff.isZero()); }
+    function firstVar(side) { return side.terms.find((t) => t.kind === 'var' && !t.coeff.isZero()) || null; }
+    function firstConst(side) { return side.terms.find((t) => t.kind === 'const' && !t.coeff.isZero()) || null; }
+    function totalVarCoeff(side) { return side.terms.filter((t) => t.kind === 'var').reduce((acc, t) => acc.add(t.coeff), new Fraction(0, 1)); }
+
+    function isSolved(eq) {
+      const leftVar = sideHasVar(eq.left);
+      const rightVar = sideHasVar(eq.right);
+      const l = eq.left;
+      const r = eq.right;
+      const leftOneVar = !l.denominator && l.terms.length === 1 && l.terms[0].kind === 'var' && l.terms[0].coeff.isOne();
+      const rightOneVar = !r.denominator && r.terms.length === 1 && r.terms[0].kind === 'var' && r.terms[0].coeff.isOne();
+      const leftConstOnly = !l.denominator && l.terms.length === 1 && l.terms[0].kind === 'const';
+      const rightConstOnly = !r.denominator && r.terms.length === 1 && r.terms[0].kind === 'const';
+      return (leftOneVar && rightConstOnly && !rightVar) || (rightOneVar && leftConstOnly && !leftVar);
+    }
+
+    function getSolvedText(eq) {
+      if (!isSolved(eq)) return '';
+      if (eq.left.terms[0].kind === 'var') return `x = ${formatFractionInline(eq.right.terms[0].coeff)}`;
+      return `x = ${formatFractionInline(eq.left.terms[0].coeff)}`;
+    }
+
+    function getRecommendedMove(eq) {
+      if (isSolved(eq)) return null;
+
+      if (eq.left.denominator && sideHasVar(eq.left)) {
+        return { type: 'clear-side-denominator', from: 'left', factor: eq.left.denominator.clone() };
+      }
+      if (eq.right.denominator && sideHasVar(eq.right)) {
+        return { type: 'clear-side-denominator', from: 'right', factor: eq.right.denominator.clone() };
+      }
+      if (eq.left.denominator) return { type: 'clear-side-denominator', from: 'left', factor: eq.left.denominator.clone() };
+      if (eq.right.denominator) return { type: 'clear-side-denominator', from: 'right', factor: eq.right.denominator.clone() };
+
+      const lv = firstVar(eq.left);
+      const rv = firstVar(eq.right);
+      if (lv && rv) {
+        const diff = totalVarCoeff(eq.left).sub(totalVarCoeff(eq.right));
+        if (diff.toNumber() >= 0) {
+          return { type: 'transpose', from: 'right', termId: rv.id };
+        }
+        return { type: 'transpose', from: 'left', termId: lv.id };
+      }
+
+      const varSide = lv ? 'left' : (rv ? 'right' : null);
+      if (!varSide) return null;
+      const side = eq[varSide];
+      const variableTerm = firstVar(side);
+      const constantTerm = firstConst(side);
+
+      if (constantTerm) return { type: 'transpose', from: varSide, termId: constantTerm.id };
+      if (!variableTerm) return null;
+
+      if (variableTerm.coeff.abs().d !== 1) {
+        return { type: 'clear-term-denominator', from: varSide, termId: variableTerm.id, factor: new Fraction(variableTerm.coeff.abs().d, 1) };
+      }
+      if (!variableTerm.coeff.isOne()) {
+        return { type: 'divide-coefficient', from: varSide, termId: variableTerm.id, factor: variableTerm.coeff.clone() };
+      }
+      return null;
+    }
+
+    function getMoveForTerm(termId, sideName) {
+      const move = getRecommendedMove(state.equation);
+      if (!move) return null;
+      if (move.type === 'transpose') {
+        return move.from === sideName && move.termId === termId ? move : null;
+      }
+      return move.from === sideName && move.termId === termId ? move : null;
+    }
+
+    function applyMove(eq, move) {
+      const next = cloneEquation(eq);
+      if (move.type === 'transpose') {
+        const from = next[move.from];
+        const to = next[move.from === 'left' ? 'right' : 'left'];
+        const idx = from.terms.findIndex((t) => t.id === move.termId);
+        const term = from.terms.splice(idx, 1)[0];
+        const moved = cloneTerm(term);
+        moved.id = `term_${termIdCounter++}`;
+        moved.coeff = moved.coeff.neg();
+        to.terms.push(moved);
+        return simplifyEquation(next);
+      }
+      if (move.type === 'clear-side-denominator') {
+        const from = next[move.from];
+        const to = next[move.from === 'left' ? 'right' : 'left'];
+        from.denominator = null;
+        to.terms = to.terms.map((t) => ({ ...t, coeff: t.coeff.mul(move.factor) }));
+        if (to.denominator) {
+          to.denominator = to.denominator.clone();
+        }
+        return simplifyEquation(next);
+      }
+      if (move.type === 'clear-term-denominator') {
+        const from = next[move.from];
+        const to = next[move.from === 'left' ? 'right' : 'left'];
+        from.terms = from.terms.map((t) => t.id === move.termId ? { ...t, coeff: t.coeff.mul(move.factor) } : t);
+        to.terms = to.terms.map((t) => ({ ...t, coeff: t.coeff.mul(move.factor) }));
+        if (to.denominator) to.denominator = to.denominator.clone();
+        return simplifyEquation(next);
+      }
+      if (move.type === 'divide-coefficient') {
+        next.left.terms = next.left.terms.map((t) => ({ ...t, coeff: t.coeff.div(move.factor) }));
+        next.right.terms = next.right.terms.map((t) => ({ ...t, coeff: t.coeff.div(move.factor) }));
+        return simplifyEquation(next);
+      }
+      return next;
+    }
+
+    function feedback(type, msg) {
+      state.feedback = { type, msg };
+      render();
+    }
+
+    function setCurrentEquation(eq) {
+      state.equation = eq;
+      state.feedback = { type: '', msg: '' };
+      render();
+      if (isSolved(eq)) {
+        state.feedback = { type: 'success', msg: `🎉 Equation Solved! ${getSolvedText(eq)}` };
+        render();
+      }
+    }
+
+    function performMove(move, isAuto = false) {
+      const previous = cloneEquation(state.equation);
+      state.history.push({ equation: previous, isAuto });
+      state.expandedTermId = null;
+      const next = applyMove(state.equation, move);
+      setCurrentEquation(next);
+    }
+
+    function invalidReason(kind, data) {
+      if (kind === 'numerator') return `Move the denominator ${data.factor.toText()} first to clear the fraction.`;
+      if (kind === 'x-part') return `Keep x on its side. Move only the coefficient ${data.factor.toText()} across as division.`;
+      if (kind === 'collapsed-product') return `First tap ${data.label} to expand it into multiplication, then move only the coefficient ${data.factor.toText()}.`;
+      return 'That is not the correct quantity to move right now.';
+    }
+
+    function hintText() {
+      const move = getRecommendedMove(state.equation);
+      if (!move) return isSolved(state.equation) ? getSolvedText(state.equation) : 'No move available.';
+      if (move.type === 'transpose') {
+        const side = state.equation[move.from];
+        const term = side.terms.find((t) => t.id === move.termId);
+        const target = move.from === 'left' ? 'right' : 'left';
+        return `Drag the glowing ${term.kind === 'var' ? 'term' : 'number'} from the ${move.from} side to the ${target} side. Its sign will flip.`;
+      }
+      if (move.type === 'clear-side-denominator') {
+        return `Drag the glowing denominator ${move.factor.toText()} across the equals sign. This becomes multiplication on the other side.`;
+      }
+      if (move.type === 'clear-term-denominator') {
+        return `Drag the glowing denominator ${move.factor.toText()} across the equals sign to clear the fraction.`;
+      }
+      if (move.type === 'divide-coefficient') {
+        const side = state.equation[move.from];
+        const term = side.terms.find((t) => t.id === move.termId);
+        return `First tap ${termLabel(term)}. It expands into multiplication. Then drag only the glowing coefficient ${move.factor.toText()} across as division.`;
+      }
+      return '';
+    }
+
+    function loadLevel(levelIdx, eqIdx) {
+      state.levelIdx = levelIdx;
+      state.eqIdx = eqIdx;
+      state.history = [];
+      state.feedback = { type: '', msg: '' };
+      state.expandedTermId = null;
+      state.autoSolving = false;
+      state.equation = cloneEquation(LEVELS[levelIdx].equations[eqIdx]);
+      render();
+    }
+
+    function resetEquation() {
+      loadLevel(state.levelIdx, state.eqIdx);
+    }
+
+    function nextEquation() {
+      const next = (state.eqIdx + 1) % LEVELS[state.levelIdx].equations.length;
+      loadLevel(state.levelIdx, next);
+    }
+
+    async function autoSolve() {
+      if (state.autoSolving) return;
+      if (isSolved(state.equation)) return;
+      state.autoSolving = true;
+      render();
+      for (let i = 0; i < 20 && !isSolved(state.equation); i++) {
+        const move = getRecommendedMove(state.equation);
+        if (!move) break;
+        if (move.type === 'divide-coefficient') {
+          state.expandedTermId = move.termId;
+          render();
+          await sleep(500);
+        }
+        await sleep(420);
+        performMove(move, true);
+        await sleep(520);
+      }
+      state.autoSolving = false;
+      render();
+    }
+
+    function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+    function renderMath(el, latex) {
+      if (window.katex) {
+        try {
+          katex.render(latex, el, { throwOnError: false, displayMode: false });
+          return;
+        } catch (e) {}
+      }
+      el.textContent = latex;
+    }
+
+    function makeMathSpan(latex, color) {
+      const span = document.createElement('span');
+      if (color) span.style.color = color;
+      renderMath(span, latex);
+      return span;
+    }
+
+    function numberLatex(frac, absolute = true) {
+      const f = absolute ? frac.abs() : frac;
+      return f.d === 1 ? String(f.n) : `\\frac{${f.n}}{${f.d}}`;
+    }
+
+    function variableBodyLatex(frac, absolute = true) {
+      const f = absolute ? frac.abs() : frac;
+      const mag = Math.abs(f.n);
+      if (f.d === 1) return mag === 1 ? 'x' : `${mag}x`;
+      const num = mag === 1 ? 'x' : `${mag}x`;
+      return `\\frac{${num}}{${f.d}}`;
+    }
+
+    function termBodyLatex(term, absolute = true) {
+      return term.kind === 'const' ? numberLatex(term.coeff, absolute) : variableBodyLatex(term.coeff, absolute);
+    }
+
+    function createGhost(contentNode, x, y) {
+      const ghost = document.createElement('div');
+      ghost.className = 'term-chip ghost-chip';
+      ghost.style.left = `${x}px`;
+      ghost.style.top = `${y}px`;
+      ghost.appendChild(contentNode);
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function termLabel(term) {
+      const abs = term.coeff.abs();
+      if (term.kind === 'const') return abs.toText();
+      if (abs.d !== 1) return `${abs.n === 1 ? '' : abs.n}${'x'}/${abs.d}`;
+      return `${abs.n === 1 ? '' : abs.n}x`;
+    }
+
+    function formatFractionInline(frac) {
+      return frac.toText();
+    }
+
+    function lcmTwo(a, b) {
+      return Math.abs(a * b) / Fraction.gcd(Math.abs(a), Math.abs(b));
+    }
+
+    function signedTermLatex(term) {
+      const body = termBodyLatex(term, true);
+      return term.coeff.isNegative() ? `-${body}` : body;
+    }
+
+    function convertedTermLatex(term, commonDen) {
+      const abs = term.coeff.abs();
+      if (abs.d === 1) return signedTermLatex(term);
+      const factor = commonDen / abs.d;
+      const sign = term.coeff.isNegative() ? '-' : '';
+      if (term.kind === 'const') {
+        return `${sign}\\frac{${abs.n * factor}}{${commonDen}}`;
+      }
+      const num = abs.n * factor;
+      const numerator = num === 1 ? 'x' : `${num}x`;
+      return `${sign}\\frac{${numerator}}{${commonDen}}`;
+    }
+
+    function getLcmData(eq) {
+      const terms = [...eq.left.terms, ...eq.right.terms].filter((t) => t.coeff.abs().d > 1);
+      const denominators = [...new Set(terms.map((t) => t.coeff.abs().d))];
+      if (denominators.length < 2) return null;
+      const commonDen = denominators.reduce((acc, den) => lcmTwo(acc, den));
+
+      const conversions = terms.map((term) => ({
+        original: signedTermLatex(term),
+        converted: convertedTermLatex(term, commonDen)
+      }));
+
+      const combinations = ['left', 'right'].flatMap((sideName) => {
+        const constTerms = eq[sideName].terms.filter((t) => t.kind === 'const' && t.coeff.abs().d > 1);
+        if (constTerms.length < 2) return [];
+        const expr = constTerms.map((term, idx) => {
+          const body = convertedTermLatex(term, commonDen);
+          if (idx === 0) return body;
+          return term.coeff.isNegative() ? `- ${body.replace(/^-/, '')}` : `+ ${body}`;
+        }).join(' ');
+        const total = constTerms.reduce((acc, term) => acc.add(term.coeff), new Fraction(0, 1));
+        return [{ expr, result: numberLatex(total, false), sideName }];
+      });
+
+      return { denominators, commonDen, conversions, combinations };
+    }
+
+    function renderLcmPanel(data) {
+      const box = document.createElement('div');
+      box.className = 'lcm-box';
+
+      const title = document.createElement('div');
+      title.className = 'lcm-title';
+      title.textContent = 'LCM Step';
+      box.appendChild(title);
+
+      const line = document.createElement('div');
+      line.className = 'lcm-line';
+      line.appendChild(document.createTextNode('Find common denominator of '));
+      const denWrap = document.createElement('span');
+      denWrap.className = 'lcm-denoms';
+      data.denominators.forEach((den) => {
+        const pill = document.createElement('span');
+        pill.className = 'lcm-pill';
+        pill.textContent = den;
+        denWrap.appendChild(pill);
+      });
+      line.appendChild(denWrap);
+      const arrow = document.createElement('span');
+      arrow.className = 'lcm-arrow';
+      arrow.textContent = '→';
+      line.appendChild(arrow);
+      line.appendChild(document.createTextNode(`LCM = ${data.commonDen}`));
+      box.appendChild(line);
+
+      const list = document.createElement('div');
+      list.className = 'lcm-list';
+      data.conversions.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'lcm-row';
+        row.appendChild(makeMathSpan(item.original, COLORS.white));
+        const eqs = document.createElement('span');
+        eqs.className = 'equals-small';
+        eqs.textContent = '=';
+        row.appendChild(eqs);
+        row.appendChild(makeMathSpan(item.converted, COLORS.white));
+        list.appendChild(row);
+      });
+      data.combinations.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'lcm-row';
+        row.appendChild(makeMathSpan(item.expr, 'var(--c-green)'));
+        const eqs = document.createElement('span');
+        eqs.className = 'equals-small';
+        eqs.textContent = '=';
+        row.appendChild(eqs);
+        row.appendChild(makeMathSpan(item.result, 'var(--c-green)'));
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+      return box;
+    }
+
+    function renderFractionParts(frac, color, interactiveConfig = null, staticMode = false) {
+      const wrap = document.createElement('div');
+      wrap.className = `fraction-wrapper ${interactiveConfig && interactiveConfig.highlightWhole ? 'disturbing' : ''}`.trim();
+      wrap.style.color = color || COLORS.white;
+
+      const numerator = document.createElement('div');
+      numerator.className = 'numerator';
+      const bar = document.createElement('div');
+      bar.className = 'fraction-bar';
+      const denominator = document.createElement('div');
+      denominator.className = 'denominator';
+      denominator.textContent = frac.d === 1 ? frac.n : frac.d;
+
+      numerator.appendChild(document.createTextNode(frac.d === 1 ? String(frac.n) : String(frac.n)));
+      wrap.append(numerator, bar, denominator);
+      return wrap;
+    }
+
+    function renderPieceWithNext(el, isNext) {
+      return el;
+    }
+
+    function createInvalidPayload(kind, sideName, term, factor, label) {
+      return { valid: false, kind, sideName, termId: term.id, factor, label };
+    }
+
+    function startDragFromPiece(event, payload, ghostBuilder) {
+      if (state.autoSolving) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const piece = event.currentTarget;
+      const chip = piece.closest('.term-chip') || piece.closest('.fraction-wrapper');
+      if (chip) chip.classList.add('drag-origin');
+      const ghost = createGhost(ghostBuilder(false), event.clientX, event.clientY);
+      state.drag = {
+        payload,
+        ghost,
+        piece,
+        originChip: chip,
+        sideName: payload.sideName,
+        crossed: false,
+        x: event.clientX,
+        y: event.clientY
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    }
+
+    function clearDrag() {
+      if (!state.drag) return;
+      state.leftZone && state.leftZone.classList.remove('hovered');
+      state.rightZone && state.rightZone.classList.remove('hovered');
+      state.drag.originChip && state.drag.originChip.classList.remove('drag-origin');
+      state.drag.ghost && state.drag.ghost.remove();
+      state.drag = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    }
+
+    function onPointerMove(event) {
+      if (!state.drag) return;
+      state.drag.x = event.clientX;
+      state.drag.y = event.clientY;
+      state.drag.ghost.style.left = `${event.clientX}px`;
+      state.drag.ghost.style.top = `${event.clientY}px`;
+
+      let over = null;
+      const leftRect = state.leftZone.getBoundingClientRect();
+      const rightRect = state.rightZone.getBoundingClientRect();
+      if (state.drag.sideName === 'left' && event.clientX > rightRect.left && event.clientX < rightRect.right && event.clientY > rightRect.top && event.clientY < rightRect.bottom) over = 'right';
+      if (state.drag.sideName === 'right' && event.clientX > leftRect.left && event.clientX < leftRect.right && event.clientY > leftRect.top && event.clientY < leftRect.bottom) over = 'left';
+
+      state.leftZone.classList.toggle('hovered', over === 'left');
+      state.rightZone.classList.toggle('hovered', over === 'right');
+
+      const crossed = !!over;
+      if (crossed !== state.drag.crossed) {
+        state.drag.crossed = crossed;
+        state.drag.ghost.classList.toggle('flipped', crossed);
+        state.drag.ghost.innerHTML = '';
+        state.drag.ghost.appendChild(state.drag.payload.ghostBuilder(crossed));
+      }
+      state.drag.over = over;
+    }
+
+    function onPointerUp() {
+      if (!state.drag) return;
+      const payload = state.drag.payload;
+      const over = state.drag.over;
+      clearDrag();
+      if (!over) return;
+      if (!payload.valid) {
+        feedback('error', invalidReason(payload.kind, payload));
+        return;
+      }
+      performMove(payload.move);
+    }
+
+    function makeGhostContent(symbol, latex, color) {
+      const frag = document.createElement('div');
+      frag.style.display = 'flex';
+      frag.style.alignItems = 'baseline';
+      frag.style.gap = '12px';
+      if (symbol) {
+        const op = document.createElement('span');
+        op.className = symbol === '×' ? 'mult-symbol' : 'operator';
+        const opLatex = symbol === '×' ? '\\times' : symbol === '÷' ? '\\div' : symbol;
+        renderMath(op, opLatex);
+        frag.appendChild(op);
+      }
+      frag.appendChild(makeMathSpan(latex, color || COLORS.white));
+      return frag;
+    }
+
+    function createWholeTermChip(term, index, sideName, staticMode = false) {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.style.color = term.color;
+      const op = document.createElement('span');
+      op.className = 'operator';
+      const opText = operatorText(term, index);
+      if (opText) {
+        renderMath(op, opText === '+' ? '+' : '-');
+        chip.appendChild(op);
+      }
+      const content = document.createElement('span');
+      content.appendChild(makeMathSpan(termBodyLatex(term, true), term.color));
+      chip.appendChild(content);
+
+      if (staticMode) return chip;
+
+      const recommended = getRecommendedMove(state.equation);
+      const validMove = getMoveForTerm(term.id, sideName);
+      if (validMove && validMove.type === 'transpose') {
+        chip.classList.add('interactive');
+        if (recommended && recommended.type === 'transpose' && recommended.termId === term.id && recommended.from === sideName) {
+          chip.classList.add('disturbing');
+          renderPieceWithNext(chip, true);
+        }
+        const payload = {
+          valid: true,
+          sideName,
+          move: validMove,
+          ghostBuilder(crossed) {
+            const flippedOp = crossed ? (term.coeff.isNegative() ? '+' : '-') : operatorText(term, index) || (term.coeff.isNegative() ? '-' : '+');
+            return makeGhostContent(flippedOp, termBodyLatex(term, true), term.color);
+          }
+        };
+        chip.addEventListener('pointerdown', (e) => startDragFromPiece(e, payload, payload.ghostBuilder));
+      } else {
+        chip.classList.add('locked');
+      }
+      return chip;
+    }
+
+    function operatorText(term, index) {
+      if (index === 0) return term.coeff.isNegative() ? '-' : '';
+      return term.coeff.isNegative() ? '-' : '+';
+    }
+
+    function termDisplayText(term, absolute = true) {
+      const coeff = absolute ? term.coeff.abs() : term.coeff;
+      const abs = coeff.abs ? coeff.abs() : coeff;
+      if (term.kind === 'const') return absolute ? abs.toText() : coeff.toText();
+      if (absolute) {
+        if (abs.d !== 1) return `${abs.n === 1 ? '' : abs.n}${term.kind === 'var' ? 'x' : ''}/${abs.d}`;
+        return `${abs.n === 1 ? '' : abs.n}x`;
+      }
+      if (coeff.d !== 1) return `${coeff.n === coeff.d ? '' : coeff.n}${'x'}/${coeff.d}`;
+      return `${coeff.n === 1 ? '' : coeff.n}x`;
+    }
+
+    function createCollapsedProductChip(term, index, sideName, staticMode = false) {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.style.color = term.color;
+      const showSignOutside = !(state.expandedTermId === term.id && term.coeff.isNegative());
+      if (showSignOutside) {
+        const op = document.createElement('span');
+        op.className = 'operator';
+        const sign = operatorText(term, index);
+        if (sign) {
+          renderMath(op, sign === '+' ? '+' : '-');
+          chip.appendChild(op);
+        }
+      }
+
+      const validMove = getMoveForTerm(term.id, sideName);
+      const recommended = getRecommendedMove(state.equation);
+      const collapsed = document.createElement('span');
+      collapsed.className = 'collapsed-product';
+      collapsed.appendChild(makeMathSpan(termBodyLatex(term, true), term.color));
+      chip.appendChild(collapsed);
+
+      if (staticMode) return chip;
+
+      if (validMove && validMove.type === 'divide-coefficient') {
+        if (recommended && recommended.termId === term.id && recommended.from === sideName) {
+          collapsed.classList.add('disturbing');
+          renderPieceWithNext(collapsed, true);
+        }
+        collapsed.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.expandedTermId = term.id;
+          render();
+        });
+        const payload = createInvalidPayload('collapsed-product', sideName, term, validMove.factor, termDisplayText(term, true));
+        payload.ghostBuilder = () => makeGhostContent('', termBodyLatex(term, true), term.color);
+        collapsed.addEventListener('pointerdown', (e) => startDragFromPiece(e, payload, payload.ghostBuilder));
+      } else {
+        chip.classList.add('locked');
+      }
+      return chip;
+    }
+
+    function createExpandedProductChip(term, index, sideName, staticMode = false) {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.style.color = term.color;
+      const coeffAbs = term.coeff.abs();
+      const move = getMoveForTerm(term.id, sideName);
+      const recommended = getRecommendedMove(state.equation);
+
+      const needsSignedCoeff = term.coeff.isNegative();
+      if (!needsSignedCoeff) {
+        const op = document.createElement('span');
+        op.className = 'operator';
+        const sign = operatorText(term, index);
+        if (sign) {
+          renderMath(op, sign === '+' ? '+' : '-');
+          chip.appendChild(op);
+        }
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'term-inner-wrapper';
+
+      const coeff = document.createElement('span');
+      coeff.className = 'term-part-coeff';
+      coeff.appendChild(makeMathSpan(needsSignedCoeff ? numberLatex(term.coeff, false) : numberLatex(coeffAbs, true), term.color));
+
+      const times = document.createElement('span');
+      times.className = 'mult-symbol';
+      renderMath(times, '\\times');
+
+      const variable = document.createElement('span');
+      variable.className = 'term-part-var invalid';
+      variable.appendChild(makeMathSpan('x', term.color));
+
+      wrap.append(coeff, times, variable);
+      chip.appendChild(wrap);
+
+      if (staticMode) return chip;
+
+      if (move && move.type === 'divide-coefficient') {
+        const validPayload = {
+          valid: true,
+          sideName,
+          move,
+          ghostBuilder(crossed) {
+            return makeGhostContent(crossed ? '÷' : '×', numberLatex(move.factor, false), COLORS.white);
+          }
+        };
+        coeff.classList.add('interactive');
+        if (recommended && recommended.termId === term.id && recommended.from === sideName) {
+          coeff.classList.add('disturbing');
+          renderPieceWithNext(coeff, true);
+        }
+        coeff.addEventListener('pointerdown', (e) => startDragFromPiece(e, validPayload, validPayload.ghostBuilder));
+
+        const invalidPayload = createInvalidPayload('x-part', sideName, term, move.factor, 'x');
+        invalidPayload.ghostBuilder = () => makeGhostContent('', 'x', term.color);
+        variable.addEventListener('pointerdown', (e) => startDragFromPiece(e, invalidPayload, invalidPayload.ghostBuilder));
+      }
+
+      return chip;
+    }
+
+    function createFractionTermChip(term, index, sideName, staticMode = false) {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.style.color = term.color;
+        const op = document.createElement('span');
+        op.className = 'operator';
+        const sign = operatorText(term, index);
+        if (sign) {
+          renderMath(op, sign === '+' ? '+' : '-');
+          chip.appendChild(op);
+        }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'fraction-wrapper';
+      const numerator = document.createElement('div');
+      numerator.className = 'numerator';
+      const numPiece = document.createElement('span');
+      numPiece.className = 'numerator-piece invalid';
+      const abs = term.coeff.abs();
+      numPiece.appendChild(makeMathSpan(abs.n === 1 ? 'x' : `${abs.n}x`, term.color));
+      numerator.appendChild(numPiece);
+      const bar = document.createElement('div');
+      bar.className = 'fraction-bar';
+      const denominator = document.createElement('div');
+      denominator.className = 'denominator';
+      denominator.appendChild(makeMathSpan(String(abs.d), COLORS.white));
+      wrap.append(numerator, bar, denominator);
+      chip.appendChild(wrap);
+
+      if (staticMode) return chip;
+
+      const move = getMoveForTerm(term.id, sideName);
+      const recommended = getRecommendedMove(state.equation);
+      if (move && move.type === 'clear-term-denominator') {
+        denominator.classList.add('interactive');
+        if (recommended && recommended.termId === term.id && recommended.from === sideName) {
+          denominator.classList.add('disturbing');
+          renderPieceWithNext(denominator, true);
+        }
+        const validPayload = {
+          valid: true,
+          sideName,
+          move,
+          ghostBuilder(crossed) {
+            return makeGhostContent(crossed ? '×' : '÷', numberLatex(move.factor, false), COLORS.white);
+          }
+        };
+        denominator.addEventListener('pointerdown', (e) => startDragFromPiece(e, validPayload, validPayload.ghostBuilder));
+
+        const invalidPayload = createInvalidPayload('numerator', sideName, term, move.factor, `${abs.n === 1 ? '' : abs.n}x`);
+        invalidPayload.ghostBuilder = () => makeGhostContent('', abs.n === 1 ? 'x' : `${abs.n}x`, term.color);
+        numPiece.addEventListener('pointerdown', (e) => startDragFromPiece(e, invalidPayload, invalidPayload.ghostBuilder));
+      } else {
+        chip.classList.add('locked');
+      }
+      return chip;
+    }
+
+    function createConstantFractionChip(term, index, staticMode = false) {
+      const chip = document.createElement('div');
+      chip.className = 'term-chip locked';
+      chip.style.color = term.color;
+      const op = document.createElement('span');
+      op.className = 'operator';
+      const sign = operatorText(term, index);
+      if (sign) {
+        renderMath(op, sign === '+' ? '+' : '-');
+        chip.appendChild(op);
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'fraction-wrapper';
+      const numerator = document.createElement('div');
+      numerator.className = 'numerator';
+      numerator.appendChild(makeMathSpan(String(term.coeff.abs().n), term.color));
+      const bar = document.createElement('div');
+      bar.className = 'fraction-bar';
+      const denominator = document.createElement('div');
+      denominator.className = 'denominator';
+      denominator.appendChild(makeMathSpan(String(term.coeff.abs().d), COLORS.white));
+      wrap.append(numerator, bar, denominator);
+      chip.appendChild(wrap);
+      return chip;
+    }
+
+    function renderNormalSide(side, sideName, staticMode = false) {
+      const frag = document.createDocumentFragment();
+      const recommended = staticMode ? null : getRecommendedMove(state.equation);
+      side.terms.forEach((term, index) => {
+        const abs = term.coeff.abs();
+        let el;
+        if (recommended && recommended.type === 'transpose') {
+          el = createWholeTermChip(term, index, sideName, staticMode);
+        } else if (term.kind === 'var' && abs.d !== 1) {
+          el = createFractionTermChip(term, index, sideName, staticMode);
+        } else if (term.kind === 'var' && abs.n !== 1) {
+          el = state.expandedTermId === term.id
+            ? createExpandedProductChip(term, index, sideName, staticMode)
+            : createCollapsedProductChip(term, index, sideName, staticMode);
+        } else if (term.kind === 'const' && abs.d !== 1) {
+          el = createConstantFractionChip(term, index, staticMode);
+        } else {
+          el = createWholeTermChip(term, index, sideName, staticMode);
+        }
+        frag.appendChild(el);
+      });
+      return frag;
+    }
+
+    function renderFractionSide(side, sideName, staticMode = false) {
+      const recommended = staticMode ? null : getRecommendedMove(state.equation);
+      const isRecommended = recommended && recommended.type === 'clear-side-denominator' && recommended.from === sideName;
+      const wrapper = document.createElement('div');
+      wrapper.className = `fraction-wrapper ${isRecommended ? 'disturbing' : ''}`.trim();
+
+      const numerator = document.createElement('div');
+      numerator.className = 'numerator';
+      side.terms.forEach((term, index) => {
+        const chip = renderNormalTermInsideNumerator(term, index, sideName, staticMode, recommended);
+        numerator.appendChild(chip);
+      });
+
+      const bar = document.createElement('div');
+      bar.className = 'fraction-bar';
+
+      const denominator = document.createElement('div');
+      denominator.className = 'denominator';
+      denominator.appendChild(makeMathSpan(numberLatex(side.denominator, false), COLORS.white));
+
+      if (!staticMode) {
+        const move = recommended && recommended.type === 'clear-side-denominator' && recommended.from === sideName
+          ? recommended
+          : null;
+        if (move) {
+          denominator.classList.add('interactive');
+          denominator.classList.add('disturbing');
+          renderPieceWithNext(denominator, true);
+          const payload = {
+            valid: true,
+            sideName,
+            move,
+            ghostBuilder(crossed) {
+              return makeGhostContent(crossed ? '×' : '÷', numberLatex(move.factor, false), COLORS.white);
+            }
+          };
+          denominator.addEventListener('pointerdown', (e) => startDragFromPiece(e, payload, payload.ghostBuilder));
+        }
+      }
+
+      wrapper.append(numerator, bar, denominator);
+      return wrapper;
+    }
+
+    function renderNormalTermInsideNumerator(term, index, sideName, staticMode, recommended) {
+      const abs = term.coeff.abs();
+      const chip = document.createElement('div');
+      chip.className = 'term-chip';
+      chip.style.color = term.color;
+      const op = document.createElement('span');
+      op.className = 'operator';
+      const sign = operatorText(term, index);
+      if (sign) {
+        renderMath(op, sign === '+' ? '+' : '-');
+        chip.appendChild(op);
+      }
+      const content = document.createElement('span');
+      content.className = 'numerator-piece invalid';
+      const contentLatex = term.kind === 'var'
+        ? (abs.d === 1 ? (abs.n === 1 ? 'x' : `${abs.n}x`) : `\\frac{${abs.n === 1 ? 'x' : `${abs.n}x`}}{${abs.d}}`)
+        : numberLatex(abs, true);
+      content.appendChild(makeMathSpan(contentLatex, term.color));
+      chip.appendChild(content);
+      if (!staticMode && recommended && recommended.type === 'clear-side-denominator' && recommended.from === sideName) {
+        const payload = createInvalidPayload('numerator', sideName, term, recommended.factor, term.kind === 'var' ? (abs.d === 1 ? `${abs.n === 1 ? '' : abs.n}x` : `${abs.n === 1 ? '' : abs.n}x/${abs.d}`) : abs.toText());
+        payload.ghostBuilder = () => makeGhostContent('', contentLatex, term.color);
+        content.addEventListener('pointerdown', (e) => startDragFromPiece(e, payload, payload.ghostBuilder));
+      }
+      chip.classList.add('locked');
+      return chip;
+    }
+
+    function createSideNode(side, sideName, staticMode = false) {
+      const wrap = document.createElement('div');
+      wrap.className = 'side-wrapper';
+      const zone = document.createElement('div');
+      zone.className = 'drop-zone';
+      if (!staticMode) {
+        if (sideName === 'left') state.leftZone = zone;
+        if (sideName === 'right') state.rightZone = zone;
+      }
+      if (side.denominator) zone.appendChild(renderFractionSide(side, sideName, staticMode));
+      else zone.appendChild(renderNormalSide(side, sideName, staticMode));
+      wrap.appendChild(zone);
+      return wrap;
+    }
+
+    function createEquationView(eq, staticMode = false) {
+      const container = document.createElement('div');
+      container.className = staticMode ? 'history-equation' : 'equation-container';
+      container.appendChild(createSideNode(eq.left, 'left', staticMode));
+      const equals = document.createElement('div');
+      equals.className = 'equal-sign';
+      equals.textContent = '=';
+      container.appendChild(equals);
+      container.appendChild(createSideNode(eq.right, 'right', staticMode));
+      return container;
+    }
+
+    function renderNotebookStep(step, index, isCurrent = false) {
+      const row = document.createElement('div');
+      row.className = `history-step ${step.isAuto ? 'auto-step' : ''} ${isCurrent ? 'current-step' : ''}`.trim();
+      const num = document.createElement('span');
+      num.className = 'step-number';
+      num.textContent = `${index + 1}.`;
+      row.appendChild(num);
+      row.appendChild(createEquationView(isCurrent ? state.equation : step.equation, true));
+      return row;
+    }
+
+    function render() {
+      root.innerHTML = `
+        <div class="App">
+          <div class="header">
+            <h1>Equation Transposition Lab</h1>
+            <p>Rule: Side Change = Sign Change. Drag the glowing terms first!</p>
+          </div>
+          <div class="controls">
+            <div class="level-selector" id="levelSelector"></div>
+            <div class="action-buttons">
+              <button class="btn-secondary" id="resetBtn">Reset</button>
+              <button class="btn-solve" id="solveBtn">Generate Answer</button>
+              <button class="btn-primary" id="nextBtn">Next Equation</button>
+            </div>
+          </div>
+          <div class="workspace">
+            <div id="equationMount"></div>
+            <div id="feedbackMount"></div>
+          </div>
+          <div class="notebook">
+            <h3>Notebook History</h3>
+            <div id="historyMount"></div>
+          </div>
+        </div>
+      `;
+
+      const levelSelector = root.querySelector('#levelSelector');
+      LEVELS.forEach((lvl, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = lvl.name;
+        if (state.levelIdx === i) btn.classList.add('active');
+        btn.disabled = state.autoSolving;
+        btn.addEventListener('click', () => loadLevel(i, 0));
+        levelSelector.appendChild(btn);
+      });
+
+      const resetBtn = root.querySelector('#resetBtn');
+      const solveBtn = root.querySelector('#solveBtn');
+      const nextBtn = root.querySelector('#nextBtn');
+      resetBtn.disabled = state.autoSolving;
+      nextBtn.disabled = state.autoSolving;
+      solveBtn.disabled = state.autoSolving || isSolved(state.equation);
+      resetBtn.addEventListener('click', resetEquation);
+      solveBtn.addEventListener('click', autoSolve);
+      nextBtn.addEventListener('click', nextEquation);
+
+      const equationMount = root.querySelector('#equationMount');
+      state.leftZone = null;
+      state.rightZone = null;
+      equationMount.appendChild(createEquationView(state.equation, false));
+
+      const helper = document.createElement('div');
+      helper.style.marginTop = '1.5rem';
+      helper.style.textAlign = 'center';
+      helper.style.color = '#94a3b8';
+      helper.style.fontSize = '1.25rem';
+      helper.textContent = hintText();
+      equationMount.appendChild(helper);
+
+      const lcmData = getLcmData(state.equation);
+      if (lcmData) {
+        equationMount.appendChild(renderLcmPanel(lcmData));
+      }
+
+      const feedbackMount = root.querySelector('#feedbackMount');
+      if (state.feedback.msg) {
+        const box = document.createElement('div');
+        box.className = `feedback-box ${state.feedback.type === 'error' ? 'feedback-error' : 'feedback-success'}`;
+        box.textContent = state.feedback.msg;
+        feedbackMount.appendChild(box);
+      }
+
+      const historyMount = root.querySelector('#historyMount');
+      if (!state.history.length) {
+        const empty = document.createElement('p');
+        empty.className = 'history-note';
+        empty.textContent = 'Start dragging terms to see your progress...';
+        historyMount.appendChild(empty);
+      } else {
+        state.history.forEach((step, i) => historyMount.appendChild(renderNotebookStep(step, i, false)));
+      }
+      historyMount.appendChild(renderNotebookStep({ equation: state.equation, isAuto: false }, state.history.length, true));
+    }
+
+    loadLevel(0, 0);
+  </script>
+</body>
+</html>
